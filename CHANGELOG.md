@@ -2,6 +2,10 @@
 
 Versions follow `MAJOR.MINOR.PATCH`. While the project is below 1.0, a MINOR step adds a capability and a PATCH step fixes or polishes one. The version lives in `package.json` and is shown in the viewer header.
 
+## Unreleased
+
+- **Click an operation.** In Route mode the operation tags (OP 10, OP 20…) can be clicked. The details panel shows the operation's setup time, run time per unit, resource quantity, required capabilities with their minimum level, eligible resources, secondary operations with their own requirement and resources, the next operation and the costing resource. Eligible resources are marked on the floor in teal and secondary resources in orange; a resource that can run several operations of the route lists them all, and each click shows the next one. Clicking the floor clears the marks. Everything comes from the route data already extracted.
+
 ## 0.9.0 — 2026-11-20
 
 - **Product icons.** Material crates on the factory floor carry a label with an icon for what they hold: speaker, cable, electronics, magnet, coil, laser and optics, screen, foam and rubber, casing, metal part, packaging, liquid or kit. The icon is chosen from the item name (for example *WiringHarness* is a cable, *SpeakerDampingFoam* foam); an item with no matching word stays a plain crate. Order output crates show the product, and route crates take turns with the items of their leg.
