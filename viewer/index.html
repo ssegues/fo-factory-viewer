@@ -77,6 +77,10 @@
   #detail h2 { margin:2px 0 10px; font-size:18px; font-weight:600; }
   #detail dl { margin:0; display:grid; grid-template-columns:auto 1fr; gap:5px 12px; font-size:13px; }
   #detail dt { color:var(--dim); } #detail dd { margin:0; text-align:right; }
+  #detail { max-height:calc(100vh - 150px); overflow:auto; }
+  #d-extra:empty { display:none; } #d-extra { margin-top:12px; font-size:12px; color:var(--dim); }
+  #d-extra .gantt-k { color:var(--accent); font-size:11px; text-transform:uppercase; letter-spacing:1.4px; margin-bottom:4px; }
+  #d-extra svg { display:block; width:100%; } #d-extra p { margin:6px 0 0; }
   #timeline { bottom:18px; left:50%; transform:translateX(-50%); padding:10px 16px; display:none; gap:12px; align-items:center; width:min(720px,calc(100vw - 32px)); }
   #timeline button { background:rgba(61,214,198,.16); color:var(--accent); border:1px solid var(--line); padding:6px 12px; font:inherit; font-size:12px; letter-spacing:1.2px; text-transform:uppercase; cursor:pointer; min-width:72px; }
   #timeline input { flex:1; accent-color:var(--accent); }
@@ -158,6 +162,7 @@
   <div class="k mono" id="d-kind">Selection</div>
   <h2 id="d-title">Click a resource</h2>
   <dl id="d-body"><dt>Tip</dt><dd>Drag to orbit, scroll to zoom</dd></dl>
+  <div id="d-extra"></div>
 </div>
 
 <div id="timeline" class="hud">
@@ -1320,6 +1325,63 @@ function showOperation(route, op) {
   for (const s of o.secondary ?? []) for (const id of s.eligibleResourceIds ?? []) { const p = placeOf(id); if (p) mark(p.at, 'secondary', p.scale * 0.85); }
   document.getElementById('hint').textContent = `OP ${op.no}: eligible resources are marked in teal${(o.secondary ?? []).length ? ', secondary resources in orange' : ''}. Click the tag again for the next operation on that resource, or anywhere on the floor to clear.`;
 }
+// ---------------------------------------------------------------- an operation of a production order
+const stamp = (x) => typeof x === 'string' ? Date.parse(x + 'Z') / 3.6e6 : x == null ? null : x / 60;   // hours
+const whenText = (x) => x == null ? '—' : typeof x === 'string' ? x.slice(0, 16).replace('T', ' ') : clockLabel(x);
+const statusOf = (op) => !op ? null : op.completed === 'Yes' ? 'Completed' : op.started === 'Yes' ? 'Started' : (op.started || op.completed) ? 'Not started' : null;
+const SVG = 'http://www.w3.org/2000/svg';
+function svgEl(tag, attrs, text) { const e = document.createElementNS(SVG, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; return e; }
+/** The jobs of one operation on a small timeline: one bar per job, primary in teal, secondary in orange. */
+function jobsChart(jobs, op) {
+  const box = document.createElement('div');
+  box.append(Object.assign(document.createElement('div'), { className: 'gantt-k', textContent: `Jobs · ${jobs.length}` }));
+  const times = [...jobs.flatMap((j) => [stamp(j.start), stamp(j.end ?? j.start)]), stamp(op?.scheduledStart), stamp(op?.scheduledEnd)].filter((x) => x != null);
+  if (!jobs.length || !times.length) { box.append(Object.assign(document.createElement('p'), { textContent: 'No scheduled job for this operation.' })); return box; }
+  const t0 = Math.min(...times), t1 = Math.max(...times), span = t1 - t0, W = 258, rowH = 20, top = 4, H = top + jobs.length * rowH + 22;
+  const x = (t) => 6 + (span > 0 ? ((t - t0) / span) * (W - 12) : (W - 12) / 2);
+  const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Jobs of this operation on a timeline' });
+  svg.append(svgEl('line', { x1: 6, x2: W - 6, y1: H - 20, y2: H - 20, stroke: 'rgba(139,155,171,.5)' }));
+  jobs.forEach((j, i) => {
+    const a = x(stamp(j.start)), b = x(stamp(j.end ?? j.start)), y = top + i * rowH, primary = !j.priority || j.priority === 'Primary';
+    svg.append(svgEl('rect', { x: Math.min(a, b), y: y + 2, width: Math.max(3, Math.abs(b - a)), height: rowH - 6, rx: 2, fill: primary ? '#3dd6c6' : '#ffa23d', opacity: j.status === 'Completed' ? 0.55 : 0.9 }));
+    const name = `${j.type ?? 'Job'} · ${j.resourceId ?? '?'}${j.hours != null ? ` · ${+(+j.hours).toFixed(2)} h` : ''}`;
+    // The name goes after the bar, before it, or inside it when the bar fills the width.
+    const w = name.length * 6, lo = Math.min(a, b), hi = Math.max(a, b);
+    const [tx, anchor, ink] = hi + 4 + w <= W ? [hi + 4, 'start', '#c7d3de'] : lo - 4 - w >= 0 ? [lo - 4, 'end', '#c7d3de'] : [lo + 4, 'start', '#06110f'];
+    svg.append(svgEl('text', { x: tx, y: y + rowH - 7, fill: ink, 'font-size': 10, 'text-anchor': anchor, 'font-family': 'Consolas, monospace', 'font-weight': ink === '#06110f' ? 700 : 400 }, name));
+  });
+  svg.append(svgEl('text', { x: 6, y: H - 6, fill: '#8b9bab', 'font-size': 10, 'font-family': 'Consolas, monospace' }, whenText(typeof jobs[0].start === 'string' ? new Date(t0 * 3.6e6).toISOString().slice(0, 16) : t0 * 60)));
+  svg.append(svgEl('text', { x: W - 6, y: H - 6, fill: '#8b9bab', 'font-size': 10, 'text-anchor': 'end', 'font-family': 'Consolas, monospace' }, whenText(typeof jobs[0].start === 'string' ? new Date(t1 * 3.6e6).toISOString().slice(0, 16) : t1 * 60)));
+  box.append(svg);
+  if (span === 0) box.append(Object.assign(document.createElement('p'), { textContent: 'The jobs start and end at the same moment in the ERP: they carry no duration.' }));
+  return box;
+}
+function showOrderOperation(order, no) {
+  const r = order.raw, opRows = (r.operations ?? []).filter((x) => x.number === no);
+  const op = opRows.find((x) => !x.priority || x.priority === 'Primary') ?? opRows[0] ?? null;
+  const routeOp = rawRoutes.find((x) => x.id === r.routeId)?.operations.find((x) => x.number === no) ?? null;
+  const jobs = (r.jobs ?? []).filter((j) => j.operation === no).sort((a, b) => stamp(a.start) - stamp(b.start));
+  const primaryJobs = jobs.filter((j) => !j.priority || j.priority === 'Primary');
+  // Planned duration from the route, roughly as the ERP computes it. Labelled derived: scheduling also uses calendars, batches and capacity.
+  const resource = byId[primaryJobs[0]?.resourceId], efficiency = resource?.efficiency || 100, qty = r.quantity;
+  const derived = routeOp && qty != null && routeOp.runHoursPerUnit != null ? (routeOp.setupHours ?? 0) + routeOp.runHoursPerUnit * qty / (efficiency / 100) : null;
+  const sched = op && op.scheduledStart && op.scheduledEnd ? stamp(op.scheduledEnd) - stamp(op.scheduledStart) : null;
+  const jobHours = primaryJobs.some((j) => j.hours != null) ? primaryJobs.reduce((n, j) => n + (+j.hours || 0), 0) : null;
+  const name = routeOp?.name ?? op?.operationId ?? '';
+  const rows = [['Order', `${order.id} · ${order.product ? named(order.product) : '—'}`], ['Operation', op?.operationId ?? routeOp?.operationId ?? null], ['Status', statusOf(op)],
+    ['Scheduled start', op?.scheduledStart ? whenText(op.scheduledStart) : null], ['Scheduled end', op?.scheduledEnd ? whenText(op.scheduledEnd) : null],
+    ['Scheduled span', sched != null ? hoursText(sched) : null], ['Job hours (ERP)', jobHours != null ? hoursText(jobHours) : null],
+    ['Order quantity', qty != null ? String(qty) : null], ['Setup time', hoursText(routeOp?.setupHours)], ['Run time per unit', hoursText(routeOp?.runHoursPerUnit)],
+    ['Resource efficiency', resource ? `${efficiency}% (${resource.id})` : null],
+    ['Planned duration (derived)', derived != null ? hoursText(derived) : null], ['· formula', derived != null ? `setup + run × ${qty} ÷ ${efficiency}%` : null],
+    ...opRows.filter((x) => x !== op).map((x) => [`${x.priority} operation`, x.operationId ?? '—']),
+    ['Next', op?.next ? `OP ${op.next}${(n => n ? ` · ${n}` : '')(rawRoutes.find((x) => x.id === r.routeId)?.operations.find((x) => x.number === op.next)?.name)}` : op ? 'Last operation' : null]].filter(([, v]) => v != null);
+  showInfo({ kind: 'Order operation', title: `OP ${no} · ${name}`, rows, extra: jobsChart(jobs, op) });
+  clearMarks(); ring.visible = false;
+  for (const j of jobs) { const p = placeOf(j.resourceId); if (p) mark(p.at, !j.priority || j.priority === 'Primary' ? 'primary' : 'secondary', p.scale); }
+  const gap = sched != null && jobHours != null && sched > jobHours + 0.01 ? ` The schedule spans ${hoursText(sched)} for ${hoursText(jobHours)} of work: the difference is time outside the resource calendar or waiting.` : '';
+  document.getElementById('hint').textContent = `${order.id} · OP ${no}: its resources are marked on the floor (primary in teal, secondary in orange).${gap} The planned duration is derived from the route, not read from the ERP.`;
+}
 function buildRoute(route) {
   clearMarks();
   for (const child of [...routeStatic.children]) { child.element?.remove(); child.geometry?.dispose(); routeStatic.remove(child); }
@@ -1507,6 +1569,7 @@ const focusPath = new THREE.Group(); ordersLayer.add(focusPath);
 const pathTex = chevronPlain.clone(); pathTex.needsUpdate = true;   // white chevrons, so the order's own colour shows
 let pathSegments = [];
 function buildFocusPath() {
+  clearMarks();
   for (const c of [...focusPath.children]) { c.element?.remove(); c.geometry?.dispose(); c.material?.dispose?.(); focusPath.remove(c); }
   pathSegments = [];
   if (!focus?.jobs.length) return;
@@ -1523,12 +1586,19 @@ function buildFocusPath() {
     pathSegments.push(front_);
   });
   // Each stop says which operation runs there.
-  const seen = new Set();
-  for (const j of focus.jobs) {
-    if (seen.has(j[0])) continue; seen.add(j[0]);
-    const ops = focus.jobs.filter((x) => x[0] === j[0]).map((x) => x[3]).filter((x) => x != null);
-    const t = label(ops.length ? `OP ${[...new Set(ops)].join(', ')}` : j[0], 'op'); t.position.copy(machines[j[0]].pos).add(new THREE.Vector3(0, machines[j[0]].height + 1.7, 0)); focusPath.add(t);
-  }
+  // Clicking a tag shows that operation of the order (the next one on each click when a resource runs several).
+  const seen = new Set(), order = focus;
+  const tagStop = (id, list, assist) => {
+    if (seen.has(id) || !machines[id]) return; seen.add(id);
+    const ops = [...new Set(list.filter((x) => x[0] === id).map((x) => x[3]).filter((x) => x != null))];
+    const t = label(ops.length ? `OP ${ops.join(', ')}${assist ? ' +' : ''}` : id, assist ? 'op assist' : 'op'); t.position.copy(machines[id].pos).add(new THREE.Vector3(0, machines[id].height + 1.7, 0));
+    if (ops.length) { let next = 0; t.element.title = 'Show this operation of the order';
+      t.element.addEventListener('pointerdown', (e) => e.stopPropagation());
+      t.element.addEventListener('click', (e) => { e.stopPropagation(); showOrderOperation(order, ops[next++ % ops.length]); }); }
+    focusPath.add(t);
+  };
+  for (const j of focus.jobs) tagStop(j[0], focus.jobs, false);
+  for (const j of focus.assists) tagStop(j[0], focus.assists, true);
 }
 function stepFocusPath(dt) {
   if (!pathSegments.length) return;
@@ -1541,6 +1611,7 @@ function showInfo(info) {
   document.getElementById('d-title').textContent = info.title;
   const body = document.getElementById('d-body'); body.replaceChildren();
   for (const [k, v] of info.rows) { const dt = document.createElement('dt'); dt.textContent = k; const dd = document.createElement('dd'); dd.textContent = v; body.append(dt, dd); }
+  document.getElementById('d-extra').replaceChildren(...(info.extra ? [info.extra] : []));
 }
 function describeOrder(o) {
   const r = o.raw, parent = r.parentOrder && r.parentOrder !== o.id ? ` It is a sub-order of ${r.parentOrder}.` : '';
@@ -1718,7 +1789,7 @@ renderer.domElement.addEventListener('pointerup', (e) => {
   ray.setFromCamera(pointer, camera);
   const hit = ray.intersectObjects(pickables.filter((p) => p.visible && p.parent.visible), true)[0];
   let o = hit?.object; while (o && !o.userData.info) o = o.parent;
-  if (opMarks.children.length) { clearMarks(); if (mode === 'route') document.getElementById('hint').textContent = describeRoute(ROUTE); }
+  if (opMarks.children.length) { clearMarks(); const hint = document.getElementById('hint'); if (mode === 'route') hint.textContent = describeRoute(ROUTE); else if (mode === 'orders' && focus) hint.textContent = describeOrder(focus); }
   if (!o) { ring.visible = false; return; }
   const info = o.userData.info;
   showInfo(info);
