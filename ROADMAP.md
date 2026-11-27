@@ -9,12 +9,9 @@ What each coming version is meant to include. Scope can move between versions; w
 - **0.9.3 — The whole path, real or derived.** Pick location → group input location → resource → output location → finished goods. Solid where warehouse work says so, dashed where it is derived from BOM lines and group setup, with a legend. Warehouse names once the `Warehouses` entity is readable (still HTTP 403).
 - Production pick work for site 1 does not exist yet in USMF; it has to be created in the trial environment (by the user, in the ERP) to show 0.9.2 with real data.
 
-## 0.10 — Operations up close
+## Later — Actual times
 
-- **0.10.0 — Click an operation (done, unreleased).** Operation tags (OP 10, OP 20…) become clickable. The details panel shows setup time, run time per unit, resource quantity, required capabilities with their minimum level, and the next operation. The eligible resources and the secondary resources (assistants) light up on the floor. Everything comes from the route data already extracted.
-- **0.10.1 — Operations of an order (done, unreleased).** In Orders mode, each operation shows its scheduled start and end and whether it is started or completed, with its jobs (setup, process, queue) on a small timeline in the panel. A planned duration (setup + run × quantity ÷ resource efficiency) is shown marked as *derived*, never as an ERP value.
-- **0.10.2 — Load on the floor (done, unreleased).** Resources coloured by planned hours in the visible window (a heat map), and resources flagged as bottlenecks in the ERP marked on the floor. Called *planned load* or *utilisation*, never OEE.
-- **Later — Actual times.** Planned against actual hours and quantities needs the reported route card or job registrations. The OData entity that gives them read-only, outside project entities, is still to be found. USMF site 1 orders date from 2017 and many jobs are closed with zero hours, so a meaningful comparison needs new orders reported in the trial environment.
+- Planned against actual hours and quantities needs the reported route card or job registrations. The OData entity that gives them read-only, outside project entities, is still to be found. USMF site 1 orders date from 2017 and many jobs are closed with zero hours, so a meaningful comparison needs new orders reported in the trial environment.
 
 ## 1.0 — Stable release
 
@@ -25,6 +22,9 @@ What each coming version is meant to include. Scope can move between versions; w
 
 ## Done
 
+- Load on the floor: planned hours per resource in the timeline window as a heat map, with ERP bottleneck tags; planned load, never OEE (0.10.0).
+- Operations of an order: status, scheduled dates, job hours, a derived planned duration and a job timeline (0.10.0).
+- Click a route operation: setup and run time, requirements, eligible and secondary resources marked on the floor (0.10.0).
 - Product icons on material crates, fixed-item boxes and forklift loads, chosen from item names read from released products; editable per item and product group (0.9.0).
 - Online demo on GitHub Pages with the sample data (0.9.0).
 - Production order selector: one order at a time, its path (faint ahead, bright behind), playback speed, replay scaled to its jobs, and an explanation for orders without jobs (0.9.0).
