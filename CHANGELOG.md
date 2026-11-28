@@ -1,6 +1,15 @@
 # Changelog
 
-Versions follow `MAJOR.MINOR.PATCH`. While the project is below 1.0, a MINOR step adds a capability and a PATCH step fixes or polishes one. The version lives in `package.json` and is shown in the viewer header.
+Versions follow `MAJOR.MINOR.PATCH`. A MINOR step adds a capability and a PATCH step fixes or polishes one; 1.0 is the first version anyone can use on their own D365 data without installing anything. The version lives in `package.json` and is shown in the viewer header.
+
+## 1.0.0 — 2026-11-28
+
+The first general release: anyone can now open their own D365 F&O factory in 3D from the online demo, with nothing uploaded.
+
+
+- **See your own factory.** A new page, *Open your own factory*, reads a Data management package (XML) exported from Dynamics 365 F&O directly in the browser and opens it as a factory floor: production units, resource groups, resources, routes and BOMs, for the site you choose and an effective date. Nothing is uploaded; the package is kept in the browser's storage on that device until it is forgotten, with the model choices and layout moves made on it. The page lists the entities to export and ticks the ones it finds, recognising files by name or, in packages exported in another language, by their XML element. Warehouse entities in the same package open the warehouse page; released products add item names for the crate icons. 3D models are chosen from resource, group and capability names as a starting point. Works on the online demo, linked from the data label of the viewer.
+- **One package reader.** `tools/import-dmf.mjs` and `tools/import-warehouse.mjs` now use the same code as the browser (`viewer/dmf/`); their output for USMF site 1 is unchanged. Entity files written in UTF-16 are read too.
+- **Narrow screens.** Below 1600 px the top bar wraps beside the details panel instead of running off the screen, the hint and panels move below it, and the data label moves above the timeline.
 
 ## 0.10.0 — 2026-11-27
 

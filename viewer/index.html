@@ -15,7 +15,7 @@
     clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,14px 100%,0 calc(100% - 14px)); }
   .hud::before { content:""; position:absolute; left:0; top:0; width:42px; height:2px; background:var(--accent); }
   #top { top:16px; left:16px; padding:12px 16px; display:flex; gap:16px; align-items:center; }
-  #top h1 { font-size:15px; font-weight:600; margin:0; letter-spacing:1.6px; text-transform:uppercase; }
+  #top h1 { white-space:nowrap; font-size:15px; font-weight:600; margin:0; letter-spacing:1.6px; text-transform:uppercase; }
   #version { font-size:10px; font-weight:400; color:var(--dim); letter-spacing:.8px; margin-left:4px; }
   #top small { color:var(--accent); display:block; font-size:11px; letter-spacing:1.4px; }
   .nav { display:flex; } .nav a { color:var(--dim); text-decoration:none; border:1px solid rgba(140,170,190,.3); padding:10px 20px; font-size:14px; font-weight:600; letter-spacing:2px; text-transform:uppercase; }
@@ -40,12 +40,12 @@
   .lbl.mat { color:#12091c; background:#c9a2ff; padding:1px 7px; font-weight:700; }
   #mapBtn { background:transparent; color:var(--dim); border:1px solid rgba(140,170,190,.35); padding:6px 10px; font-size:11px; letter-spacing:1px; text-transform:uppercase; cursor:pointer; }
   #mapBtn.on { color:var(--accent); border-color:var(--accent); }
-  #mapPanel { top:136px; left:16px; width:400px; max-height:calc(100vh - 230px); padding:14px 16px; display:flex; flex-direction:column; gap:8px; font-size:12px; }
+  #mapPanel { top:calc(var(--hud-top,86px) + 50px); left:16px; width:400px; max-height:calc(100vh - 230px); padding:14px 16px; display:flex; flex-direction:column; gap:8px; font-size:12px; }
   #mapPanel[hidden] { display:none; }
   #connBtn { background:transparent; color:var(--dim); border:1px solid rgba(140,170,190,.35); padding:6px 10px; font-size:11px; letter-spacing:1px; text-transform:uppercase; cursor:pointer; }
   #connBtn.on { color:var(--accent); border-color:var(--accent); } #connBtn i { display:inline-block; width:7px; height:7px; border-radius:50%; background:#5b7a99; margin-right:6px; }
   #connBtn i.ok { background:#3ddc84; } #connBtn i.bad { background:var(--warm); }
-  #connPanel { top:136px; right:16px; width:330px; padding:14px 16px; display:flex; flex-direction:column; gap:8px; font-size:12px; z-index:3; }
+  #connPanel { top:calc(var(--hud-top,86px) + 50px); right:16px; width:330px; padding:14px 16px; display:flex; flex-direction:column; gap:8px; font-size:12px; z-index:3; }
   #connPanel[hidden] { display:none; } #connPanel .k { color:var(--accent); font-size:10px; text-transform:uppercase; letter-spacing:1.4px; }
   #connPanel h2 { margin:0; font-size:16px; font-weight:600; } #connPanel p { margin:0; color:var(--dim); line-height:1.45; }
   #connPanel dl { margin:0; display:grid; grid-template-columns:auto 1fr; gap:4px 12px; } #connPanel dt { color:var(--dim); } #connPanel dd { margin:0; text-align:right; overflow-wrap:anywhere; }
@@ -53,7 +53,7 @@
   #connTest:disabled { opacity:.6; cursor:progress; } #connResult { font-size:11px; color:var(--dim); } #connResult.ok { color:#3ddc84; } #connResult.bad { color:var(--warm); }
   #layoutBtn { background:transparent; color:var(--dim); border:1px solid rgba(140,170,190,.35); padding:6px 10px; font-size:11px; letter-spacing:1px; text-transform:uppercase; cursor:pointer; }
   #layoutBtn.on { color:var(--warm); border-color:var(--warm); }
-  #layoutPanel { top:136px; left:16px; width:340px; padding:14px 16px; display:flex; flex-direction:column; gap:9px; font-size:12px; }
+  #layoutPanel { top:calc(var(--hud-top,86px) + 50px); left:16px; width:340px; padding:14px 16px; display:flex; flex-direction:column; gap:9px; font-size:12px; }
   #layoutLevel { flex-wrap:wrap; } #layoutLevel button { padding:6px 10px; font-size:11px; letter-spacing:1px; }
   #layoutPanel[hidden] { display:none; }
   #layoutPanel .k { color:var(--warm); font-size:10px; text-transform:uppercase; letter-spacing:1.4px; }
@@ -76,7 +76,7 @@
   #mapPanel select.set { color:var(--accent); border-color:var(--accent); }
   #mapState { color:var(--dim); font-size:10px; letter-spacing:.6px; }
   #routeSel option { background:#0b1118; color:var(--text); }
-  #hint { top:86px; left:16px; padding:9px 14px; color:var(--dim); font-size:13px; max-width:540px; }
+  #hint { top:var(--hud-top,86px); left:16px; padding:9px 14px; color:var(--dim); font-size:13px; max-width:540px; }
   #detail { top:16px; right:16px; width:290px; padding:14px 16px 16px; }
   #detail .k { color:var(--accent); font-size:11px; text-transform:uppercase; letter-spacing:1.6px; }
   #detail h2 { margin:2px 0 10px; font-size:18px; font-weight:600; }
@@ -103,7 +103,13 @@
   #labels .lbl.op[title]:hover { filter:brightness(1.25); box-shadow:0 0 0 2px rgba(255,255,255,.7); }
   .lbl.order { background:rgba(7,11,16,.85); padding:1px 7px; border:1px solid currentColor; }
   .lbl.pad { color:var(--warm); border:1px solid rgba(255,162,61,.5); background:rgba(7,11,16,.8); padding:1px 7px; text-transform:uppercase; }
-  #demo { position:fixed; top:16px; left:50%; transform:translateX(-50%); font-size:11px; color:var(--dim); letter-spacing:1.4px; text-transform:uppercase; }
+  #demo { position:fixed; top:16px; left:50%; transform:translateX(-50%); font-size:11px; color:var(--dim); letter-spacing:1.4px; text-transform:uppercase; white-space:nowrap; }
+  /* Narrow screens: the top bar wraps beside the details panel, and the data label moves above the timeline. */
+  @media (max-width:1599px) {
+    #top { flex-wrap:wrap; row-gap:8px; max-width:calc(100vw - 338px); }
+    #demo { top:auto; bottom:76px; left:auto; right:16px; transform:none; white-space:normal; max-width:min(420px,calc(100vw - 32px)); text-align:right; line-height:1.6; text-shadow:0 1px 3px #000, 0 0 8px #000; }
+  }
+  #demo a { color:var(--accent); margin-left:12px; text-decoration:none; border-bottom:1px solid rgba(61,214,198,.5); } #demo a:hover { color:#fff; }
   #loading { position:fixed; inset:0; display:grid; place-items:center; background:var(--bg); color:var(--accent); letter-spacing:3px; text-transform:uppercase; font-size:13px; z-index:5; }
 </style>
 <script type="importmap">
@@ -202,6 +208,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { floorMesh, outline, bounds, contains, area, FloorEditor } from './floor.js';
 import { ICON_NAMES, iconResolver, iconDecal, setIcon } from './icons.js';
+import { loadOpened, saveOpened } from './dmf/store.js';
 
 // ---------------------------------------------------------------- data
 // The viewer never talks to the ERP. It reads a snapshot (the manufacturing model as extracted)
@@ -209,14 +216,22 @@ import { ICON_NAMES, iconResolver, iconDecal, setIcon } from './icons.js';
 const requested = new URLSearchParams(location.search).get('data') ?? 'sample';
 const SHOW_EMPTY = new URLSearchParams(location.search).get('empty') === '1';
 const dataset = /^[\w/-]+$/.test(requested) && !requested.includes('..') ? requested : 'sample';
-async function loadJson(name) { const r = await fetch(`../data/${dataset}/${name}.json`); return r.ok ? r.json() : null; }
+// `?data=opened` is a package opened on open.html: it lives in this browser's storage, not in a data folder.
+const OPENED = dataset === 'opened' ? await loadOpened() : null;
+async function loadJson(name) { if (dataset === 'opened') return OPENED?.[name] ?? null; const r = await fetch(`../data/${dataset}/${name}.json`); return r.ok ? r.json() : null; }
+/** Keeps a change to an opened package (model rules, layout) in this browser. */
+async function keepOpened(part, value) { OPENED[part] = value; await saveOpened(OPENED); }
 const [SNAP, VISUALS, WAREHOUSES, LAYOUT, ITEMS] = await Promise.all([loadJson('snapshot'), loadJson('visuals'), loadJson('warehouses'), loadJson('layout'), loadJson('items')]);
 // Product icons: item names come from items.json (tools/extract-items.mjs); rules for items and product groups from visuals.json.
 const ICONS = { byItem: { ...VISUALS?.icons?.byItem }, byGroup: { ...VISUALS?.icons?.byGroup } };
 const iconOf = iconResolver(ITEMS?.items, ICONS);
 const itemName = (id) => ITEMS?.items?.[id]?.name ?? null;
 const named = (id) => itemName(id) ? `${id} · ${itemName(id)}` : id;
-if (!SNAP) { document.getElementById('loading').textContent = `No snapshot found in data/${dataset}`; throw new Error('Snapshot missing'); }
+if (!SNAP) {
+  const box = document.getElementById('loading');
+  if (dataset === 'opened') { box.innerHTML = 'No package is open in this browser.&nbsp;<a href="open.html" style="color:var(--accent)">Open your factory</a>'; } else box.textContent = `No snapshot found in data/${dataset}`;
+  throw new Error('Snapshot missing');
+}
 
 const isPerson = (r) => r.type === 'Personnel';
 const byId = Object.fromEntries(SNAP.resources.map((r) => [r.id, r]));
@@ -292,7 +307,9 @@ function clockLabel(t) {
 }
 document.getElementById('scope').textContent = `${SNAP.meta?.company ?? ''} // SITE ${SNAP.meta?.site ?? ''}`;
 document.getElementById('demo').textContent = SNAP.meta?.source === 'sample' ? 'Illustrative data · sample snapshot'
-  : `D365FO snapshot · ${SNAP.meta?.company} site ${SNAP.meta?.site} · effective ${SNAP.meta?.effectiveDate ?? ''}` + '';
+  : OPENED ? `Your package · ${SNAP.meta?.company ? SNAP.meta.company + ' ' : ''}site ${SNAP.meta?.site} · effective ${SNAP.meta?.effectiveDate ?? ''} · in this browser only`
+  : `D365FO snapshot · ${SNAP.meta?.company} site ${SNAP.meta?.site} · effective ${SNAP.meta?.effectiveDate ?? ''}`;
+document.getElementById('demo').append(Object.assign(document.createElement('a'), { href: 'open.html', textContent: OPENED ? 'Open another package ›' : 'Open your own factory ›' }));
 if (WAREHOUSES) { document.getElementById('nav').hidden = false; document.getElementById('navWh').href = `warehouse.html?data=${dataset}`; }
 const emptyCount = SNAP.resourceGroups.filter((g) => !stations.some((r) => r.groupId === g.id)).length;
 const emptyBtn = document.getElementById('emptyBtn');
@@ -934,7 +951,7 @@ const STRIP = productionWarehouses.length ? 8.5 : 0, OZ = STRIP / 2;
 const siteD = Math.max(...SITE.units.map((u) => u.d)) + 6 + STRIP;
 // Floor shape: the automatic rectangle unless a shape was drawn by hand (layout.json; session storage for the sample).
 const AUTO_FLOOR = [[-siteW / 2, -siteD / 2, siteW / 2, siteD / 2]];
-const storedFloor = dataset.startsWith('local/') ? LAYOUT?.floor : (() => { try { return JSON.parse(sessionStorage.getItem('fo-floor:' + dataset)); } catch { return null; } })();
+const storedFloor = dataset.startsWith('local/') || OPENED ? LAYOUT?.floor : (() => { try { return JSON.parse(sessionStorage.getItem('fo-floor:' + dataset)); } catch { return null; } })();
 const FLOOR = Array.isArray(storedFloor) && storedFloor.length ? storedFloor : AUTO_FLOOR, CUSTOM_FLOOR = FLOOR !== AUTO_FLOOR;
 const [FX0, FZ0, FX1, FZ1] = bounds(FLOOR), FW = FX1 - FX0, FD = FZ1 - FZ0, FCX = (FX0 + FX1) / 2, FCZ = (FZ0 + FZ1) / 2;
 {
@@ -1767,6 +1784,8 @@ let saveTimer = null;
 function mappingChanged() {
   for (const id in machines) swapModel(id);
   refreshIcons(); drawMap();
+  if (OPENED) { keepOpened('visuals', { ...OPENED.visuals, byResource: V.byResource, byGroup: V.byGroup, byType: V.byType, byCapability: V.byCapability, fallback: V.fallback, icons: ICONS })
+    .then(() => { mapState.textContent = 'Kept in this browser with your package.'; }, (e) => { mapState.textContent = `Not kept: ${e.message ?? e}`; }); return; }
   if (!canSave) { mapState.textContent = 'Sample data: changes last until the page is reloaded.'; return; }
   mapState.textContent = 'Saving…'; clearTimeout(saveTimer);
   saveTimer = setTimeout(async () => {
@@ -1856,7 +1875,7 @@ function drawMap() {
 document.getElementById('mapTabs').addEventListener('click', (e) => { const t = e.target.closest('button')?.dataset.tab; if (t && t !== mapTab) { mapTab = t; document.getElementById('mapFilter').value = ''; drawMap(); } });
 document.getElementById('mapFilter').addEventListener('input', () => (mapTab === 'res' ? drawResources() : drawIconItems()));
 mapBtn.addEventListener('click', () => { mapPanel.hidden = !mapPanel.hidden; mapBtn.classList.toggle('on', !mapPanel.hidden);
-  if (!mapPanel.hidden) { drawMap(); mapState.textContent = canSave ? `Changes are saved to data/${dataset}/visuals.json` : 'Sample data: changes last until the page is reloaded.'; } });
+  if (!mapPanel.hidden) { drawMap(); mapState.textContent = OPENED ? 'Changes are kept in this browser with your package.' : canSave ? `Changes are saved to data/${dataset}/visuals.json` : 'Sample data: changes last until the page is reloaded.'; } });
 
 const ring = new THREE.Mesh(new THREE.RingGeometry(3.7, 3.95, 4, 1), new THREE.MeshBasicMaterial({ color: new THREE.Color(0x3dd6c6).multiplyScalar(2.5), side: THREE.DoubleSide }));
 ring.rotation.x = -Math.PI / 2; ring.rotation.z = Math.PI / 4; ring.visible = false; world.add(ring);
@@ -1910,7 +1929,7 @@ const movedCount = () => Object.values(OFF).reduce((n, t) => n + Object.keys(t).
 const kindName = { units: 'production unit', groups: 'resource group', resources: 'resource', areas: 'area' };
 function layoutNote(text) {
   const n = movedCount();
-  const where = canSave ? `saved in data/${dataset}/layout.json` : 'sample data: changes last until the page is reloaded';
+  const where = OPENED ? 'kept in this browser with your package' : canSave ? `saved in data/${dataset}/layout.json` : 'sample data: changes last until the page is reloaded';
   const clash = overlaps();
   layoutState.textContent = text ?? `${n ? n + ' moved' : 'Nothing moved yet'} · ${where}${clash.length ? ` · overlapping: ${clash.slice(0, 3).join(', ')}${clash.length > 3 ? '…' : ''}` : ''}`;
   layoutState.style.color = !text && clash.length ? 'var(--warm)' : '';
@@ -1940,6 +1959,7 @@ function place(node, dx, dz) {
 function layoutChanged() {
   syncPositions(); orderPaths(); buildFocusPath(); setMode(mode); frame(picked);
   undoBtn.disabled = !moves.length; resetSelBtn.disabled = !picked || !OFF[picked.userData.layout.kind][picked.userData.layout.id];
+  if (OPENED) { keepOpened('layout', { ...OFF, floor: CUSTOM_FLOOR ? FLOOR : null }).then(() => layoutNote(), (e) => layoutNote(`Not kept: ${e.message ?? e}`)); return; }
   if (!canSave) { layoutNote(); return; }
   layoutNote('Saving…'); clearTimeout(layoutTimer);
   layoutTimer = setTimeout(async () => {
@@ -2047,6 +2067,7 @@ floorBtns.floorApply.addEventListener('click', async () => {
   const rects = floorEditor.rects, out = outsideFloor(rects);
   if (out.length && !confirm(`${out.length} item${out.length === 1 ? ' is' : 's are'} outside the new floor (${out.slice(0, 5).join(', ')}). Apply anyway?`)) return;
   const auto = rects.length === 1 && rects[0].every((v, i) => Math.abs(v - AUTO_FLOOR[0][i]) < 0.01), shape = auto ? null : rects;
+  if (OPENED) { try { await keepOpened('layout', { ...OFF, floor: shape }); } catch (e) { layoutState.textContent = `Not kept: ${e.message ?? e}`; return; } const u = new URL(location.href); u.searchParams.set('edit', 'floor'); location.href = u.toString(); return; }
   if (!canSave) { try { if (shape) sessionStorage.setItem('fo-floor:' + dataset, JSON.stringify(shape)); else sessionStorage.removeItem('fo-floor:' + dataset); } catch {} const u = new URL(location.href); u.searchParams.set('edit', 'floor'); location.href = u.toString(); return; }
   layoutState.textContent = 'Saving floor…';
   try {
@@ -2064,6 +2085,9 @@ function resize() {
 }
 scrub.max = String(DAY); scrub.step = 'any';
 addEventListener('resize', resize); resize();
+// Panels below the top bar follow its height, which grows when it wraps on narrow screens or a selector appears.
+const topBar = document.getElementById('top');
+new ResizeObserver(() => document.documentElement.style.setProperty('--hud-top', Math.round(topBar.getBoundingClientRect().bottom + 8) + 'px')).observe(topBar);
 const startMode = new URLSearchParams(location.search).get('mode');
 const startOrder = new URLSearchParams(location.search).get('order');
 setMode(startOrder ? 'orders' : ['structure', 'route', 'orders'].includes(startMode) ? startMode : 'route');

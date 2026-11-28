@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Open your factory · FO Factory Viewer</title>
+<style>
+  :root { --bg:#070b10; --panel:rgba(11,17,24,.92); --line:rgba(90,200,190,.35); --text:#e6edf3; --dim:#8b9bab; --accent:#3dd6c6; --warm:#ffa23d; --bad:#ff6b6b; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; background:var(--bg); color:var(--text); font:15px/1.55 "Segoe UI",system-ui,sans-serif; }
+  body { background:radial-gradient(1200px 600px at 70% -10%, rgba(61,214,198,.10), transparent 60%), var(--bg); min-height:100vh; }
+  .mono { font-family:Consolas,"Cascadia Mono",ui-monospace,monospace; }
+  main { max-width:1080px; margin:0 auto; padding:28px 16px 64px; }
+  header { display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; }
+  header a { color:var(--dim); text-decoration:none; border:1px solid rgba(140,170,190,.3); padding:8px 14px; font-size:12px; letter-spacing:1.4px; text-transform:uppercase; }
+  header a:hover { color:var(--accent); border-color:var(--accent); }
+  .brand { font-weight:700; letter-spacing:2px; text-transform:uppercase; font-size:15px; } .brand small { display:block; color:var(--accent); font-size:11px; font-weight:400; letter-spacing:1.4px; }
+  h1 { font-size:clamp(28px,4.4vw,44px); line-height:1.12; margin:36px 0 10px; font-weight:650; letter-spacing:-.5px; }
+  h1 em { font-style:normal; color:var(--accent); }
+  .lead { color:var(--dim); font-size:17px; max-width:720px; margin:0 0 26px; }
+  .grid { display:grid; grid-template-columns:1.1fr .9fr; gap:20px; align-items:start; }
+  @media (max-width:880px) { .grid { grid-template-columns:1fr; } }
+  .card { background:var(--panel); border:1px solid var(--line); padding:20px; position:relative;
+    clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,16px 100%,0 calc(100% - 16px)); }
+  .card::before { content:""; position:absolute; left:0; top:0; width:48px; height:2px; background:var(--accent); }
+  .k { color:var(--accent); font-size:11px; text-transform:uppercase; letter-spacing:1.6px; margin-bottom:8px; }
+  #drop { display:grid; place-items:center; text-align:center; min-height:220px; border:1.5px dashed rgba(61,214,198,.45); padding:24px; cursor:pointer; transition:background .15s, border-color .15s; }
+  #drop.over { background:rgba(61,214,198,.08); border-color:var(--accent); }
+  #drop strong { display:block; font-size:19px; margin-bottom:6px; } #drop span { color:var(--dim); font-size:13px; }
+  #drop input { display:none; }
+  .privacy { display:flex; gap:10px; margin-top:14px; color:var(--dim); font-size:13px; } .privacy b { color:var(--text); font-weight:600; }
+  ol { margin:0; padding-left:20px; color:var(--dim); } ol li { margin:6px 0; } ol b { color:var(--text); font-weight:600; }
+  ul.entities { list-style:none; margin:10px 0 0; padding:0; font-size:13px; columns:1; }
+  ul.entities li { display:flex; gap:8px; padding:3px 0; border-bottom:1px solid rgba(140,170,190,.08); }
+  ul.entities li i { font-style:normal; width:16px; flex:none; text-align:center; color:var(--dim); }
+  ul.entities li.ok i { color:#3ddc84; } ul.entities li.miss.need i, ul.entities li.miss.need .n { color:var(--bad); }
+  ul.entities .n { flex:1; } ul.entities .f { color:var(--dim); font-size:12px; text-align:right; }
+  ul.entities li.opt .n::after { content:" · optional"; color:var(--dim); font-size:11px; }
+  #result[hidden], #stored[hidden] { display:none; }
+  .row { display:flex; gap:12px; flex-wrap:wrap; align-items:end; margin:12px 0; }
+  label { display:flex; flex-direction:column; gap:4px; font-size:12px; color:var(--dim); text-transform:uppercase; letter-spacing:1px; }
+  select, input[type=text], input[type=date] { background:#0c141c; color:var(--text); border:1px solid rgba(140,170,190,.35); padding:8px 10px; font:inherit; font-size:14px; min-width:150px; }
+  .counts { display:grid; grid-template-columns:repeat(auto-fit,minmax(110px,1fr)); gap:8px; margin:14px 0; }
+  .counts div { border:1px solid rgba(140,170,190,.18); padding:8px 10px; } .counts b { display:block; font-size:22px; color:var(--accent); font-weight:600; } .counts span { color:var(--dim); font-size:12px; }
+  button.go { background:var(--accent); color:#04110f; border:0; padding:12px 20px; font:inherit; font-weight:700; letter-spacing:1.4px; text-transform:uppercase; font-size:13px; cursor:pointer; }
+  button.go:disabled { opacity:.45; cursor:not-allowed; }
+  button.ghost { background:transparent; color:var(--dim); border:1px solid rgba(140,170,190,.35); padding:9px 14px; font:inherit; font-size:12px; letter-spacing:1px; text-transform:uppercase; cursor:pointer; }
+  button.ghost:hover { color:var(--text); }
+  .msg { font-size:13px; color:var(--dim); margin-top:10px; } .msg.bad { color:var(--bad); } .msg.warn { color:var(--warm); }
+  details { margin-top:10px; font-size:13px; color:var(--dim); } details ul { max-height:180px; overflow:auto; padding-left:18px; }
+  .shot { margin-top:26px; display:grid; grid-template-columns:repeat(3,1fr); gap:12px; } @media (max-width:700px) { .shot { grid-template-columns:1fr; } }
+  .shot div { border:1px solid rgba(140,170,190,.18); padding:12px; font-size:13px; color:var(--dim); } .shot b { display:block; color:var(--text); margin-bottom:4px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="brand">FO Factory Viewer <span id="version" class="mono" style="color:var(--dim);font-size:11px"></span><small class="mono">Dynamics 365 F&amp;O · read only</small></div>
+    <a href="./?data=sample">Back to the sample factory</a>
+  </header>
+
+  <h1>See <em>your own factory</em> in 3D</h1>
+  <p class="lead">Export a Data management package from Dynamics 365 Finance &amp; Operations and drop it here. Your production units, resource groups, resources, routes and bills of materials become a factory floor you can walk through.</p>
+
+  <div class="grid">
+    <section class="card">
+      <div class="k">1 · Drop your package</div>
+      <label id="drop" for="file">
+        <input id="file" type="file" accept=".zip,application/zip" />
+        <div><strong>Drop the package .zip here</strong><span>or click to choose it · XML format, as Data management downloads it</span></div>
+      </label>
+      <div class="privacy"><span aria-hidden="true">🔒</span><div><b>Nothing leaves your browser.</b> The package is read on this page and kept in this browser's storage on this device until you forget it. It is not uploaded, and this site has no server that could receive it.</div></div>
+      <div id="status" class="msg" role="status"></div>
+
+      <div id="result" hidden>
+        <div class="k" style="margin-top:18px">2 · Choose what to show</div>
+        <div class="row">
+          <label>Site <select id="site"></select></label>
+          <label>Company (header only) <input id="company" type="text" maxlength="8" placeholder="e.g. USMF" /></label>
+          <label>Effective date <input id="date" type="date" /></label>
+        </div>
+        <div class="counts" id="counts"></div>
+        <div id="warn" class="msg warn"></div>
+        <details id="warnList" hidden><summary>Show the warnings</summary><ul></ul></details>
+        <div class="row"><button class="go" id="openBtn">Open the factory</button></div>
+      </div>
+
+      <div id="stored" hidden>
+        <div class="k" style="margin-top:18px">Already open in this browser</div>
+        <div id="storedText" class="msg"></div>
+        <div class="row"><button class="go" id="reopenBtn">Open it again</button><button class="ghost" id="forgetBtn">Forget it</button></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="k">How to export it</div>
+      <ol>
+        <li>In Dynamics 365 F&amp;O, open the <b>Data management</b> workspace and choose <b>Export</b>.</li>
+        <li>Name the project and pick the <b>XML-Element</b> data format.</li>
+        <li>Add the entities below, in the company you want to see. The <b>410 - Production control</b> template already has the factory ones.</li>
+        <li><b>Export</b>, wait for it to finish, then <b>Download package</b>.</li>
+      </ol>
+      <ul class="entities" id="entities"></ul>
+      <p class="msg">Production orders are not part of the package: the opened factory shows its structure, routes and materials. Warehouse entities add the warehouse page; released products add item names.</p>
+    </section>
+  </div>
+
+  <div class="shot">
+    <div><b>Floor</b>Production units become halls, resource groups become bays, resources become machines, workbenches and people.</div>
+    <div><b>Routes</b>Each active, approved route runs across the floor operation by operation, with its materials arriving from their warehouse.</div>
+    <div><b>Read only</b>The viewer never writes to the ERP. Model choices and layout moves you make stay in this browser.</div>
+  </div>
+</main>
+
+<script type="module">
+import { parseRecords, textOf } from './dmf/core.js';
+import { listZip, readEntry } from './dmf/zip.js';
+import { FACTORY_ENTITIES, buildSnapshot, sitesOf } from './dmf/factory.js';
+import { WAREHOUSE_ENTITIES, buildWarehouses } from './dmf/warehouse.js';
+import { loadOpened, saveOpened, forgetOpened } from './dmf/store.js';
+
+const ITEM_ENTITY = { name: 'Released products V2', element: 'ECORESRELEASEDPRODUCTV2ENTITY', needed: false, for: 'item names, for the icons on material crates' };
+const ALL = [...FACTORY_ENTITIES, ...WAREHOUSE_ENTITIES, ITEM_ENTITY];
+const $ = (id) => document.getElementById(id);
+fetch('../package.json').then((r) => r.ok ? r.json() : null).catch(() => null).then((pkg) => { if (pkg?.version) $('version').textContent = 'v' + pkg.version; });
+$('date').value = new Date().toISOString().slice(0, 10);
+
+function drawEntities(found) {
+  $('entities').replaceChildren(...ALL.map((e) => {
+    const li = document.createElement('li'), has = found?.has(e.name);
+    li.className = [found ? (has ? 'ok' : 'miss') : '', e.needed ? 'need' : 'opt'].join(' ');
+    li.innerHTML = `<i>${found ? (has ? '✓' : e.needed ? '✕' : '–') : '·'}</i><span class="n"></span><span class="f"></span>`;
+    li.querySelector('.n').textContent = e.name; li.querySelector('.f').textContent = e.for;
+    return li;
+  }));
+}
+drawEntities(null);
+
+// ---------------------------------------------------------------- reading the package
+let P = null, fileName = '';
+async function readPackage(file) {
+  const status = $('status'); status.className = 'msg'; status.textContent = `Reading ${file.name}…`; $('result').hidden = true;
+  try {
+    if (typeof DecompressionStream === 'undefined') throw new Error('This browser cannot unzip files on the page. Use a current Edge, Chrome, Firefox or Safari.');
+    const buffer = await file.arrayBuffer(), entries = listZip(buffer), names = [...entries.keys()];
+    if (!names.some((n) => n.toLowerCase().endsWith('.xml'))) throw new Error(names.some((n) => /\.(csv|xlsx|txt)$/i.test(n)) ? 'This package is not in XML. Export it again with the XML-Element data format.' : 'No XML entity files in this ZIP. Is it a Data management package?');
+    const records = {}, taken = new Set();
+    // By file name first (English packages), then by the XML element inside, which does not depend on the language.
+    for (const e of ALL) { const n = `${e.name}.xml`; if (entries.has(n)) { records[e.name] = parseRecords(textOf(await readEntry(buffer, entries.get(n)))); taken.add(n); } }
+    const missing = ALL.filter((e) => !records[e.name]);
+    if (missing.length) for (const n of names) {
+      if (taken.has(n) || !n.toLowerCase().endsWith('.xml') || /^(manifest|packageheader)\.xml$/i.test(n)) continue;
+      const text = textOf(await readEntry(buffer, entries.get(n))), root = /<Document>\s*<([A-Z0-9_]+)/.exec(text.slice(0, 2000))?.[1];
+      const e = missing.find((x) => x.element === root && !records[x.name]);
+      if (e) records[e.name] = parseRecords(text);
+    }
+    P = records; fileName = file.name;
+    const found = new Set(Object.keys(records)); drawEntities(found);
+    const lacking = FACTORY_ENTITIES.filter((e) => e.needed && !found.has(e.name));
+    if (lacking.length) throw new Error(`The package lacks ${lacking.map((e) => e.name).join(', ')}. Add ${lacking.length === 1 ? 'it' : 'them'} to the export project and export again.`);
+    const sites = sitesOf(P);
+    if (!sites.length) throw new Error('No resource group in the package has a site.');
+    $('site').replaceChildren(...sites.map((s) => new Option(`${s.id} · ${s.groups} resource group${s.groups === 1 ? '' : 's'}`, s.id)));
+    status.textContent = `${file.name}: ${found.size} of ${ALL.length} entities found.`;
+    $('result').hidden = false; preview();
+  } catch (err) { P = null; status.className = 'msg bad'; status.textContent = err.message; }
+}
+function current() {
+  const site = $('site').value, date = $('date').value || new Date().toISOString().slice(0, 10), company = $('company').value.trim().toUpperCase() || null;
+  return buildSnapshot(P, { site, company, date, source: 'browser-package' });
+}
+function preview() {
+  if (!P) return;
+  const s = current(), c = s.meta.counts;
+  $('counts').replaceChildren(...[[c.productionUnits, 'production units'], [c.resourceGroups, 'resource groups'], [c.resources, 'resources'], [c.routes, 'routes'], [c.boms, 'BOMs']].map(([n, t]) => {
+    const d = document.createElement('div'); d.innerHTML = '<b></b><span></span>'; d.querySelector('b').textContent = n; d.querySelector('span').textContent = t; return d; }));
+  const w = s.meta.warnings;
+  $('warn').textContent = !c.resources ? 'No resource has an effective group at this site on this date. Try another site or date.' : !c.routes ? 'No active, approved route at this site: the floor will show its structure only.' : w.length ? `${w.length} warning${w.length === 1 ? '' : 's'} from the package, for example an operation with no eligible resource at this site.` : '';
+  $('warnList').hidden = !w.length; $('warnList').querySelector('ul').replaceChildren(...w.slice(0, 200).map((t) => Object.assign(document.createElement('li'), { textContent: t })));
+  $('openBtn').disabled = !c.resources;
+}
+['site', 'date', 'company'].forEach((id) => $(id).addEventListener('input', preview));
+
+// ---------------------------------------------------------------- 3D models chosen from names, as a starting point
+const HINTS = [[/press|stamp|punch/i, 'press'], [/cnc|mill|lathe|drill|machin|cut|saw/i, 'cnc'], [/robot|weld|assembl/i, 'robot'], [/pack|wrap|box|label/i, 'pack'], [/test|inspect|quality|\bqc\b|measur/i, 'inspect'], [/paint|spray|lacquer|polish/i, 'paint'], [/coat|tank|bath|plating|mix|blend/i, 'tank'], [/3d|print|additive/i, 'printer']];
+function visualsFor(snapshot) {
+  const groupName = Object.fromEntries(snapshot.resourceGroups.map((g) => [g.id, g.name ?? '']));
+  const byResource = {};
+  for (const r of snapshot.resources) {
+    if (r.type !== 'Machine') continue;
+    const text = `${r.name ?? ''} ${groupName[r.groupId]} ${(r.capabilities ?? []).join(' ')}`;
+    const hit = HINTS.find(([re]) => re.test(text)); if (hit) byResource[r.id] = hit[1];
+  }
+  return { note: 'Chosen from resource, group and capability names when the package was opened. Change them with Models.', byResource, byGroup: {}, byType: { Personnel: 'bench', Vendor: 'vendor' }, byCapability: {}, fallback: 'cnc' };
+}
+function itemsFor(snapshot) {
+  const rows = P['Released products V2'] ?? []; if (!rows.length) return null;
+  const used = new Set([...snapshot.routes.map((r) => r.productId), ...snapshot.boms.flatMap((b) => b.lines.map((l) => l.itemNumber))]);
+  const items = {};
+  for (const r of rows) if (used.has(r.ITEMNUMBER)) items[r.ITEMNUMBER] = { name: r.SEARCHNAME || r.PRODUCTSEARCHNAME || r.PRODUCTNAME || null, group: r.PRODUCTGROUPID || null };
+  return { meta: { source: 'browser-package', entity: 'Released products V2', referenced: used.size, found: Object.keys(items).length }, items };
+}
+
+$('openBtn').addEventListener('click', async () => {
+  const snapshot = current();
+  try {
+    await saveOpened({ snapshot, warehouses: buildWarehouses(P, { source: 'browser-package' }), items: itemsFor(snapshot), visuals: visualsFor(snapshot),
+      opened: { file: fileName, at: new Date().toISOString(), site: snapshot.meta.site, company: snapshot.meta.company } });
+    location.href = './?data=opened&mode=route';
+  } catch (err) { $('status').className = 'msg bad'; $('status').textContent = `This browser would not keep the package: ${err.message ?? err}. Private windows may block storage.`; }
+});
+
+// ---------------------------------------------------------------- drop zone
+const drop = $('drop');
+for (const t of ['dragenter', 'dragover']) drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.add('over'); });
+for (const t of ['dragleave', 'drop']) drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.remove('over'); });
+// A file dropped on the zone or anywhere on the page is read once, by the window listener.
+addEventListener('dragover', (e) => e.preventDefault()); addEventListener('drop', (e) => { e.preventDefault(); const f = e.dataTransfer?.files[0]; if (f) readPackage(f); });
+$('file').addEventListener('change', (e) => { const f = e.target.files[0]; if (f) readPackage(f); });
+
+// ---------------------------------------------------------------- a package opened earlier
+async function showStored() {
+  const o = await loadOpened();
+  $('stored').hidden = !o; if (!o) return;
+  const c = o.snapshot.meta.counts;
+  $('storedText').textContent = `${o.opened.file} · ${o.opened.company ? o.opened.company + ' ' : ''}site ${o.opened.site} · ${c.resources} resources, ${c.routes} routes · opened ${new Date(o.opened.at).toLocaleString()}.`;
+}
+$('reopenBtn').addEventListener('click', () => { location.href = './?data=opened&mode=route'; });
+$('forgetBtn').addEventListener('click', async () => { await forgetOpened(); await showStored(); $('status').className = 'msg'; $('status').textContent = 'The package was removed from this browser.'; });
+showStored();
+</script>
+</body>
+</html>

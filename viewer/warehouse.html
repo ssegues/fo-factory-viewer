@@ -112,6 +112,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { floorMesh, outline, bounds, contains, area, FloorEditor } from './floor.js';
 import { iconResolver, iconDecal, setIcon } from './icons.js';
+import { loadOpened, saveOpened } from './dmf/store.js';
 
 // ---------------------------------------------------------------- data
 // Structure comes from warehouses.json (locations, zones, profiles as set up in the ERP).
@@ -122,12 +123,16 @@ const requested = params.get('data') ?? 'sample';
 const dataset = /^[\w/-]+$/.test(requested) && !requested.includes('..') ? requested : 'sample';
 document.getElementById('navFactory').href = `./?data=${dataset}`;
 fetch('../package.json').then((r) => r.ok ? r.json() : null).catch(() => null).then((pkg) => { if (pkg?.version) document.getElementById('version').textContent = 'v' + pkg.version; });
-const DATA = await fetch(`../data/${dataset}/warehouses.json`).then((r) => r.ok ? r.json() : null).catch(() => null);
-const WLAYOUT = await fetch(`../data/${dataset}/warehouse-layout.json`).then((r) => r.ok ? r.json() : null).catch(() => null) ??
+// `?data=opened` is a package opened on open.html, kept in this browser's storage.
+const OPENED = dataset === 'opened' ? await loadOpened() : null;
+const fromData = (name) => dataset === 'opened' ? Promise.resolve(OPENED?.[name] ?? null) : fetch(`../data/${dataset}/${name}.json`).then((r) => r.ok ? r.json() : null).catch(() => null);
+const DATA = await fromData('warehouses');
+const WLAYOUT = OPENED ? OPENED.warehouseLayout ?? null : await fetch(`../data/${dataset}/warehouse-layout.json`).then((r) => r.ok ? r.json() : null).catch(() => null) ??
   (dataset.startsWith('local/') ? null : (() => { try { return { floors: JSON.parse(sessionStorage.getItem('fo-wh-floors:' + dataset)) }; } catch { return null; } })());
 if (!DATA) { document.getElementById('loading').textContent = `No warehouses.json in data/${dataset}`; throw new Error('Warehouse data missing'); }
 // Product icons: item names (items.json) and the icon rules edited on the factory page (visuals.json).
-const [ITEMS, VISUALS] = await Promise.all(['items', 'visuals'].map((n) => fetch(`../data/${dataset}/${n}.json`).then((r) => r.ok ? r.json() : null).catch(() => null)));
+const [ITEMS, VISUALS] = await Promise.all(['items', 'visuals'].map(fromData));
+if (OPENED) document.getElementById('demo').textContent = 'Your package · warehouse structure · in this browser only';
 const iconOf = iconResolver(ITEMS?.items, VISUALS?.icons);
 const named = (id) => ITEMS?.items?.[id]?.name ? `${id} · ${ITEMS.items[id].name}` : id;
 const whSel = document.getElementById('whSel');
@@ -568,7 +573,7 @@ function overlaps() {
 }
 function layoutNote(text) {
   const n = Object.keys(OFF).length, clash = overlaps();
-  const where = canSave ? `saved in data/${dataset}/warehouse-layout.json` : 'sample data: changes last until the page is reloaded';
+  const where = OPENED ? 'kept in this browser with your package' : canSave ? `saved in data/${dataset}/warehouse-layout.json` : 'sample data: changes last until the page is reloaded';
   layoutState.textContent = text ?? `${n ? n + ' moved' : 'Nothing moved yet'} · ${where}${clash.length ? ` · overlapping: ${clash.slice(0, 2).join(', ')}${clash.length > 2 ? '…' : ''}` : ''}`;
   layoutState.style.color = !text && clash.length ? 'var(--warm)' : '';
 }
@@ -576,6 +581,8 @@ function move(node, dx, dz) { const { key } = node.userData.block; node.position
 function layoutChanged() {
   applyOffsets(); writeInstances(); ring.visible = false; setFlow(currentFlow); frame(picked);
   undoBtn.disabled = !moves.length; resetSelBtn.disabled = !picked || !OFF[picked.userData.block.key];
+  if (OPENED) { if (Object.keys(OFF).length) ALL_OFF[WH.id] = OFF; else delete ALL_OFF[WH.id]; OPENED.warehouseLayout = { warehouses: ALL_OFF, floors: ALL_FLOORS };
+    saveOpened(OPENED).then(() => layoutNote(), (e) => layoutNote(`Not kept: ${e.message ?? e}`)); return; }
   if (!canSave) { layoutNote(); return; }
   layoutNote('Saving…'); clearTimeout(saveTimer);
   saveTimer = setTimeout(async () => {
@@ -664,6 +671,7 @@ floorBtns.floorApply.addEventListener('click', async () => {
   const auto = rects.length === 1 && rects[0].every((v, i) => Math.abs(v - AUTO_FLOOR[0][i]) < 0.01);
   if (auto) delete ALL_FLOORS[WH.id]; else ALL_FLOORS[WH.id] = rects;
   const u = new URL(location.href); u.searchParams.set('wh', WH.id); u.searchParams.set('flow', currentFlow); u.searchParams.set('edit', 'floor');
+  if (OPENED) { OPENED.warehouseLayout = { warehouses: ALL_OFF, floors: ALL_FLOORS }; try { await saveOpened(OPENED); } catch (e) { layoutState.textContent = `Not kept: ${e.message ?? e}`; return; } location.href = u.toString(); return; }
   if (!canSave) { try { sessionStorage.setItem('fo-wh-floors:' + dataset, JSON.stringify(ALL_FLOORS)); } catch {} location.href = u.toString(); return; }
   layoutState.textContent = 'Saving floor…';
   try {

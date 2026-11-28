@@ -6,6 +6,8 @@ FO Factory Viewer is a community project that reads the production setup of Dyna
 
 **[Open the online demo](https://ssegues.github.io/fo-factory-viewer/)**, with illustrative sample data and nothing to install. Layout changes there last until the page is reloaded; the ERP connection needs a local install (below).
 
+**[See your own factory](https://ssegues.github.io/fo-factory-viewer/viewer/open.html)**: drop a Data management package exported from your environment and walk through your own floor, in the browser, with nothing uploaded.
+
 ![Route view: work travels between operations, components arrive in violet](docs/screenshots/factory-route.png)
 
 ## What you can see
@@ -21,6 +23,16 @@ FO Factory Viewer is a community project that reads the production setup of Dyna
 - **Warehouse** — any warehouse laid out from its locations (aisle, rack, shelf, bin, zone), with its real warehouse work replayed by a forklift, line by line.
 - **Models** — the ERP does not say whether a resource is a press or a robot. A panel maps resources to 3D models with rules by resource, group, type or capability; the mapping stays local.
 - **Layout** — the automatic floor is a starting point. Drag resources, groups, whole production units or the logistics areas (raw material, finished goods, production warehouses) to match your real plant; the positions are saved locally in `layout.json` and routes and orders follow them. On the warehouse page, rack aisles and floor areas can be moved the same way (`warehouse-layout.json`). The floor itself can be resized and reshaped (L, T, U, annexes) on both pages.
+
+## See your own factory, in the browser
+
+1. In Dynamics 365 F&O, open the **Data management** workspace and choose **Export**. Pick the *XML-Element* data format and add the entities listed on the page (the *410 - Production control* template has the factory ones; warehouse locations and released products are optional extras).
+2. Export, then **Download package**.
+3. Drop the `.zip` on [the open page](https://ssegues.github.io/fo-factory-viewer/viewer/open.html), choose the site and open the factory.
+
+The package is read by the page itself and kept in your browser's storage (IndexedDB) on that device until you press *Forget it*. It is not uploaded: the online demo is static files with no server behind it. Model choices and layout moves you make are kept with it. Entity files are recognised by name or, in packages exported in another language, by the XML element inside them. Production orders are not part of a package, so an opened factory shows its structure, routes and materials; orders need the connection below.
+
+![Open your own factory: the package is read in the browser](docs/screenshots/open-your-factory.png)
 
 ## Try it in one minute
 
@@ -71,6 +83,8 @@ An access error (HTTP 403) on a data entity usually means the user's roles grant
 | `viewer/warehouse.html` | Warehouse page |
 | `viewer/floor.js` | Floor shapes and their editor, shared by both pages |
 | `viewer/icons.js`, `viewer/icon-rules.js` | Product icons and the rules that choose them, shared by both pages |
+| `viewer/open.html` | Page that opens a Data management package in the browser |
+| `viewer/dmf/` | Package reading shared by the browser and the Node tools: ZIP, XML records, factory snapshot, warehouses, browser storage |
 | `viewer/models/` | glTF models of the CNC, robot and packaging cells |
 | `data/sample/` | Invented sample data in the snapshot format |
 | `data/local/` | Your real extracts and connection file; ignored by git |

@@ -22,6 +22,7 @@ What each coming version is meant to include. Scope can move between versions; w
 
 ## Done
 
+- See your own factory: a Data management package opened in the browser, nothing uploaded (1.0.0).
 - Load on the floor: planned hours per resource in the timeline window as a heat map, with ERP bottleneck tags; planned load, never OEE (0.10.0).
 - Operations of an order: status, scheduled dates, job hours, a derived planned duration and a job timeline (0.10.0).
 - Click a route operation: setup and run time, requirements, eligible and secondary resources marked on the floor (0.10.0).
