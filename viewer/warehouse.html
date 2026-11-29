@@ -2,6 +2,10 @@
 <html lang="en-GB">
 <head>
 <meta charset="utf-8" />
+<!-- The browser itself enforces what the page may contact: this site only, plus the pinned three.js on jsDelivr.
+     A package opened here cannot be sent anywhere by fetch, beacons, images or forms. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net/npm/three@0.170.0/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' blob: data:; font-src 'self'; worker-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" />
+<meta name="referrer" content="same-origin" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>FO Factory Viewer — warehouse</title>
 <style>
@@ -125,6 +129,14 @@ document.getElementById('navFactory').href = `./?data=${dataset}`;
 fetch('../package.json').then((r) => r.ok ? r.json() : null).catch(() => null).then((pkg) => { if (pkg?.version) document.getElementById('version').textContent = 'v' + pkg.version; });
 // `?data=opened` is a package opened on open.html, kept in this browser's storage.
 const OPENED = dataset === 'opened' ? await loadOpened() : null;
+// For an opened package, the chosen warehouse and flow go after '#', the part of an address the browser never sends to the site.
+const view = OPENED ? new URLSearchParams(location.hash.slice(1)) : params;
+function reopen(changes) {
+  const u = new URL(location.href), p = OPENED ? new URLSearchParams(u.hash.slice(1)) : u.searchParams;
+  for (const [k, v] of Object.entries(changes)) p.set(k, v);
+  if (!OPENED) { location.href = u.toString(); return; }
+  u.hash = p.toString(); history.replaceState(null, '', u); location.reload();
+}
 const fromData = (name) => dataset === 'opened' ? Promise.resolve(OPENED?.[name] ?? null) : fetch(`../data/${dataset}/${name}.json`).then((r) => r.ok ? r.json() : null).catch(() => null);
 const DATA = await fromData('warehouses');
 const WLAYOUT = OPENED ? OPENED.warehouseLayout ?? null : await fetch(`../data/${dataset}/warehouse-layout.json`).then((r) => r.ok ? r.json() : null).catch(() => null) ??
@@ -137,9 +149,9 @@ const iconOf = iconResolver(ITEMS?.items, VISUALS?.icons);
 const named = (id) => ITEMS?.items?.[id]?.name ? `${id} · ${ITEMS.items[id].name}` : id;
 const whSel = document.getElementById('whSel');
 for (const w of [...DATA.warehouses].sort((a, b) => b.locations.length - a.locations.length)) whSel.add(new Option(`${w.id} · ${w.locations.length} location${w.locations.length === 1 ? '' : 's'}${w.work?.length ? ` · ${w.work.length} work` : ''}`, w.id));
-const WH = DATA.warehouses.find((w) => w.id === params.get('wh')) ?? DATA.warehouses.find((w) => w.id === whSel.options[0].value);
+const WH = DATA.warehouses.find((w) => w.id === view.get('wh')) ?? DATA.warehouses.find((w) => w.id === whSel.options[0].value);
 whSel.value = WH.id;
-whSel.addEventListener('change', () => { const u = new URL(location.href); u.searchParams.set('wh', whSel.value); location.href = u.toString(); });
+whSel.addEventListener('change', () => reopen({ wh: whSel.value }));
 document.getElementById('scope').textContent = `WAREHOUSE ${WH.id} // ${WH.locations.length} LOCATIONS`;
 
 // Areas: locations grouped by location type (from the profile). Dock-side types sit on the apron; the rest is storage.
@@ -528,7 +540,7 @@ function stepWork(dt) {
       try {
         const r = await fetch(`/api/warehouse-work?data=${dataset}`, { method: 'POST', headers: { 'X-FO-Viewer': '1' } }), body = await r.json();
         if (!r.ok) throw new Error(body.error ?? `HTTP ${r.status}`);
-        const u = new URL(location.href); u.searchParams.set('wh', WH.id); u.searchParams.set('flow', 'work'); location.href = u.toString();
+        reopen({ wh: WH.id, flow: 'work' });
       } catch (error) { btn.disabled = false; paint('↻ Retry refresh', error.message, true); }
     });
   });
@@ -670,17 +682,17 @@ floorBtns.floorApply.addEventListener('click', async () => {
   if (out.length && !confirm(`${out.length} location${out.length === 1 ? ' is' : 's are'} outside the new floor. Apply anyway?`)) return;
   const auto = rects.length === 1 && rects[0].every((v, i) => Math.abs(v - AUTO_FLOOR[0][i]) < 0.01);
   if (auto) delete ALL_FLOORS[WH.id]; else ALL_FLOORS[WH.id] = rects;
-  const u = new URL(location.href); u.searchParams.set('wh', WH.id); u.searchParams.set('flow', currentFlow); u.searchParams.set('edit', 'floor');
-  if (OPENED) { OPENED.warehouseLayout = { warehouses: ALL_OFF, floors: ALL_FLOORS }; try { await saveOpened(OPENED); } catch (e) { layoutState.textContent = `Not kept: ${e.message ?? e}`; return; } location.href = u.toString(); return; }
-  if (!canSave) { try { sessionStorage.setItem('fo-wh-floors:' + dataset, JSON.stringify(ALL_FLOORS)); } catch {} location.href = u.toString(); return; }
+  const next = { wh: WH.id, flow: currentFlow, edit: 'floor' };
+  if (OPENED) { OPENED.warehouseLayout = { warehouses: ALL_OFF, floors: ALL_FLOORS }; try { await saveOpened(OPENED); } catch (e) { layoutState.textContent = `Not kept: ${e.message ?? e}`; return; } reopen(next); return; }
+  if (!canSave) { try { sessionStorage.setItem('fo-wh-floors:' + dataset, JSON.stringify(ALL_FLOORS)); } catch {} reopen(next); return; }
   layoutState.textContent = 'Saving floor…';
   try {
     const r = await fetch(`/api/warehouse-layout?data=${dataset}`, { method: 'PUT', headers: { 'X-FO-Viewer': '1', 'Content-Type': 'application/json' }, body: JSON.stringify({ warehouses: ALL_OFF, floors: ALL_FLOORS }) });
     if (!r.ok) throw new Error((await r.json()).error ?? `HTTP ${r.status}`);
-    location.href = u.toString();
+    reopen(next);
   } catch (error) { layoutState.textContent = `Not saved: ${error.message}`; }
 });
-if (params.get('edit') === 'floor') { layoutBtn.click(); document.querySelector('#layoutLevel [data-level="floor"]').click(); }
+if (view.get('edit') === 'floor') { layoutBtn.click(); document.querySelector('#layoutLevel [data-level="floor"]').click(); }
 // Keep the work list below the header, which wraps on narrow screens.
 const placeWorkPanel = () => {
   const top = Math.round(document.getElementById('top').getBoundingClientRect().bottom + 10), panel = document.getElementById('layoutPanel');
@@ -688,7 +700,7 @@ const placeWorkPanel = () => {
   document.getElementById('workPanel').style.top = `${panel.hidden ? top : Math.round(panel.getBoundingClientRect().bottom + 10)}px`;
 };
 function resize() { placeWorkPanel(); const w = innerWidth, h = innerHeight; camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setSize(w, h); composer.setSize(w, h); labelRenderer.setSize(w, h); }
-addEventListener('resize', resize); resize(); setFlow(params.get('flow') ?? (WORK.length ? 'work' : 'structure'));
+addEventListener('resize', resize); resize(); setFlow(view.get('flow') ?? (WORK.length ? 'work' : 'structure'));
 document.getElementById('loading').remove();
 const timer = new THREE.Clock();
 renderer.setAnimationLoop(() => {

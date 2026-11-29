@@ -1,8 +1,13 @@
 // Reader for D365FO Data Management (DMF) export packages in XML format, shared by the browser and the Node tools.
 // Each file is <Document><ENTITYNAME><FIELD>value</FIELD>…</ENTITYNAME>…</Document> with flat records.
 
-const ENTITIES = { '&lt;': '<', '&gt;': '>', '&quot;': '"', '&apos;': "'", '&amp;': '&' };
-const decode = (text) => text.replace(/&(?:lt|gt|quot|apos|amp);/g, (m) => ENTITIES[m]).replace(/&#(x?)([0-9a-fA-F]+);/g, (_, hex, code) => String.fromCodePoint(parseInt(code, hex ? 16 : 10)));
+const ENTITIES = { lt: '<', gt: '>', quot: '"', apos: "'", amp: '&' };
+/** Decodes XML character references in one pass, so `&amp;#65;` stays the text `&#65;`; an invalid code point is left as written. */
+const decode = (text) => text.replace(/&(?:(lt|gt|quot|apos|amp)|#x([0-9a-fA-F]+)|#(\d+));/g, (m, name, hex, dec) => {
+  if (name) return ENTITIES[name];
+  const code = hex ? parseInt(hex, 16) : Number(dec);
+  return code <= 0x10ffff ? String.fromCodePoint(code) : m;
+});
 
 /** Parses one DMF XML file into an array of flat records keyed by the upper-case field names. */
 export function parseRecords(xml) {

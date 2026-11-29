@@ -2,6 +2,13 @@
 
 Versions follow `MAJOR.MINOR.PATCH`. A MINOR step adds a capability and a PATCH step fixes or polishes one; 1.0 is the first version anyone can use on their own D365 data without installing anything. The version lives in `package.json` and is shown in the viewer header.
 
+## 1.0.1 — 2026-11-29
+
+- **Privacy, enforced by the browser.** The viewer, warehouse and open pages carry a content security policy: they may contact only their own site, plus the pinned three.js on jsDelivr for the 3D pages. A request to any other site, whether a fetch, a beacon, an image or a socket, is refused by the browser itself. Pages send no referrer to other sites.
+- **Warehouse choice kept out of the address.** For an opened package, the chosen warehouse and flow are kept after `#` in the address, which the browser never sends to the site, instead of in the query string, where the warehouse ID went to the web server with every page load.
+- **Safer package reading.** Each ZIP entry is inflated only up to the size the package states, and 200 MB of XML in total, so a damaged or crafted package cannot exhaust the browser's memory. Files in other languages are identified from their first 8 KB instead of being read in full. XML character references are decoded in one pass (`&amp;#65;` stays `&#65;`), and an invalid one no longer stops the reading.
+- **Large packages.** Route operations, their properties and requirements, and BOM lines are indexed by route and operation instead of being scanned once per operation: a package with 40,000 route operations builds in under 2 seconds instead of about 25. The result is unchanged.
+
 ## 1.0.0 — 2026-11-28
 
 The first general release: anyone can now open their own D365 F&O factory in 3D from the online demo, with nothing uploaded.

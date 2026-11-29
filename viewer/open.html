@@ -2,6 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
+<!-- The browser itself enforces what the page may contact: this site only. A package dropped here cannot be sent anywhere. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; worker-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" />
+<meta name="referrer" content="same-origin" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Open your factory · FO Factory Viewer</title>
 <style>
@@ -114,7 +117,7 @@
 
 <script type="module">
 import { parseRecords, textOf } from './dmf/core.js';
-import { listZip, readEntry } from './dmf/zip.js';
+import { LIMIT, listZip, readEntry } from './dmf/zip.js';
 import { FACTORY_ENTITIES, buildSnapshot, sitesOf } from './dmf/factory.js';
 import { WAREHOUSE_ENTITIES, buildWarehouses } from './dmf/warehouse.js';
 import { loadOpened, saveOpened, forgetOpened } from './dmf/store.js';
@@ -145,14 +148,21 @@ async function readPackage(file) {
     const buffer = await file.arrayBuffer(), entries = listZip(buffer), names = [...entries.keys()];
     if (!names.some((n) => n.toLowerCase().endsWith('.xml'))) throw new Error(names.some((n) => /\.(csv|xlsx|txt)$/i.test(n)) ? 'This package is not in XML. Export it again with the XML-Element data format.' : 'No XML entity files in this ZIP. Is it a Data management package?');
     const records = {}, taken = new Set();
+    let inflated = 0;
+    const read = async (n) => {
+      inflated += entries.get(n).size;
+      if (inflated > LIMIT) throw new Error('The package is too large to open in the browser (over 200 MB of XML). Export only the entities listed here.');
+      return parseRecords(textOf(await readEntry(buffer, entries.get(n))));
+    };
     // By file name first (English packages), then by the XML element inside, which does not depend on the language.
-    for (const e of ALL) { const n = `${e.name}.xml`; if (entries.has(n)) { records[e.name] = parseRecords(textOf(await readEntry(buffer, entries.get(n)))); taken.add(n); } }
+    for (const e of ALL) { const n = `${e.name}.xml`; if (entries.has(n)) { records[e.name] = await read(n); taken.add(n); } }
     const missing = ALL.filter((e) => !records[e.name]);
     if (missing.length) for (const n of names) {
       if (taken.has(n) || !n.toLowerCase().endsWith('.xml') || /^(manifest|packageheader)\.xml$/i.test(n)) continue;
-      const text = textOf(await readEntry(buffer, entries.get(n))), root = /<Document>\s*<([A-Z0-9_]+)/.exec(text.slice(0, 2000))?.[1];
+      // The first few kilobytes are enough to see the entity element; only a file that is needed is read in full.
+      const root = /<Document>\s*<([A-Z0-9_]+)/.exec(textOf(await readEntry(buffer, entries.get(n), 8192)))?.[1];
       const e = missing.find((x) => x.element === root && !records[x.name]);
-      if (e) records[e.name] = parseRecords(text);
+      if (e) records[e.name] = await read(n);
     }
     P = records; fileName = file.name;
     const found = new Set(Object.keys(records)); drawEntities(found);

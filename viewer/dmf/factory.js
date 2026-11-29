@@ -33,6 +33,8 @@ export function sitesOf(P) {
 
 export function buildSnapshot(P, { site, company = null, date, source = 'dmf-package' }) {
   const rows = (name) => P[name] ?? [];
+  /** Rows of an entity grouped by a key, in package order, so large packages are not scanned once per operation. */
+  const grouped = (name, key) => { const m = new Map(); for (const r of rows(name)) { const k = key(r); if (!m.has(k)) m.set(k, []); m.get(k).push(r); } return m; };
   const warnings = [];
   const place = (warehouseId, locationId) => (warehouseId || locationId ? { warehouseId: warehouseId || null, locationId: locationId || null } : null);
 
@@ -70,10 +72,17 @@ export function buildSnapshot(P, { site, company = null, date, source = 'dmf-pac
   // ---- routes
   const operationName = Object.fromEntries(rows('Operations').map((o) => [o.OPERATIONID, o.OPERATIONNAME || o.OPERATIONID]));
   const routeName = Object.fromEntries(rows('Route headers').map((r) => [r.ROUTEID, r.ROUTENAME]));
+  // Operation relations by operation and route; rows without a route apply to every route.
+  const relationKey = (r) => `${r.OPERATIONID ?? r.ROUTEOPERATIONID}\u0000${r.ROUTEID || ''}`;
+  const propertiesByOperation = grouped('Route operation properties V2', relationKey);
+  const requirementsByOperation = grouped('Resource requirements for route operation properties', relationKey);
+  const operationsByRoute = grouped('Route operations V2', (r) => r.ROUTEID);
+  const linesByBom = grouped('Bill of materials lines V3', (l) => l.BOMID);
   /** Most specific rows for an operation relation: route + item + site beats partial matches, which beat the general row. */
-  function mostSpecific(list, operationId, routeId, item) {
+  function mostSpecific(byOperation, operationId, routeId, item) {
     let best = -1, picked = [];
-    for (const row of list) {
+    // Route rows always outrank general rows, so reading them first keeps the package order among equals.
+    for (const row of [...(byOperation.get(`${operationId}\u0000${routeId}`) ?? []), ...(byOperation.get(`${operationId}\u0000`) ?? [])]) {
       if ((row.OPERATIONID ?? row.ROUTEOPERATIONID) !== operationId) continue;
       if ((row.ROUTEID && row.ROUTEID !== routeId) || (row.ITEMNUMBER && row.ITEMNUMBER !== item) || (row.PRODUCTIONSITEID && row.PRODUCTIONSITEID !== site)) continue;
       const score = (row.ROUTEID ? 4 : 0) + (row.ITEMNUMBER ? 2 : 0) + (row.PRODUCTIONSITEID ? 1 : 0);
@@ -102,8 +111,8 @@ export function buildSnapshot(P, { site, company = null, date, source = 'dmf-pac
     }).map((r) => r.id);
   }
   function operationOf(row, routeId, item) {
-    const props = mostSpecific(rows('Route operation properties V2'), row.OPERATIONID, routeId, item)[0] ?? {};
-    const requirement = requirementOf(mostSpecific(rows('Resource requirements for route operation properties'), row.OPERATIONID, routeId, item));
+    const props = mostSpecific(propertiesByOperation, row.OPERATIONID, routeId, item)[0] ?? {};
+    const requirement = requirementOf(mostSpecific(requirementsByOperation, row.OPERATIONID, routeId, item));
     const toHours = number(props.OPERATIONSTIMETOHOURCONVERSIONFACTOR) || 1, quantity = number(props.PROCESSQUANTITY) || 1;
     return {
       operationId: row.OPERATIONID, name: operationName[row.OPERATIONID] ?? row.OPERATIONID,
@@ -115,7 +124,7 @@ export function buildSnapshot(P, { site, company = null, date, source = 'dmf-pac
   const routes = [];
   for (const version of rows('Route versions V2')) {
     if (version.PRODUCTIONSITEID !== site || !yes(version.ISACTIVE) || !yes(version.ISAPPROVED)) continue;
-    const ops = rows('Route operations V2').filter((o) => o.ROUTEID === version.ROUTEID);
+    const ops = operationsByRoute.get(version.ROUTEID) ?? [];
     const operations = ops.filter((o) => o.OPERATIONPRIORITY === 'Primary').sort((a, b) => Number(a.OPERATIONNUMBER) - Number(b.OPERATIONNUMBER)).map((row) => ({
       number: Number(row.OPERATIONNUMBER), next: Number(row.NEXTROUTEOPERATIONNUMBER) || null, ...operationOf(row, version.ROUTEID, version.ITEMNUMBER),
       secondary: ops.filter((o) => o.OPERATIONNUMBER === row.OPERATIONNUMBER && o.OPERATIONPRIORITY !== 'Primary').map((s) => ({ priority: s.OPERATIONPRIORITY, ...operationOf(s, version.ROUTEID, version.ITEMNUMBER) })),
@@ -130,7 +139,7 @@ export function buildSnapshot(P, { site, company = null, date, source = 'dmf-pac
   for (const version of rows('Bill of materials versions V4')) {
     const item = version.MANUFACTUREDITEMNUMBER ?? version.ITEMNUMBER;
     if (!products.has(item) || !yes(version.ISACTIVE) || (version.PRODUCTIONSITEID && version.PRODUCTIONSITEID !== site)) continue;
-    boms.push({ id: version.BOMID, productId: item, siteSpecific: Boolean(version.PRODUCTIONSITEID), lines: rows('Bill of materials lines V3').filter((l) => l.BOMID === version.BOMID).map((l) => ({
+    boms.push({ id: version.BOMID, productId: item, siteSpecific: Boolean(version.PRODUCTIONSITEID), lines: (linesByBom.get(version.BOMID) ?? []).map((l) => ({
       itemNumber: l.ITEMNUMBER, quantity: number(l.QUANTITY), per: number(l.QUANTITYDENOMINATOR) || 1, unit: l.PRODUCTUNITSYMBOL, operationNumber: Number(l.ROUTEOPERATIONNUMBER) || null, lineType: l.LINETYPE,
       warehouseId: l.CONSUMPTIONWAREHOUSEID || null, resourceConsumption: yes(l.ISRESOURCECONSUMPTIONUSED),
     })) });

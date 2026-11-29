@@ -30,7 +30,7 @@ FO Factory Viewer is a community project that reads the production setup of Dyna
 2. Export, then **Download package**.
 3. Drop the `.zip` on [the open page](https://ssegues.github.io/fo-factory-viewer/viewer/open.html), choose the site and open the factory.
 
-The package is read by the page itself and kept in your browser's storage (IndexedDB) on that device until you press *Forget it*. It is not uploaded: the online demo is static files with no server behind it. Model choices and layout moves you make are kept with it. Entity files are recognised by name or, in packages exported in another language, by the XML element inside them. Production orders are not part of a package, so an opened factory shows its structure, routes and materials; orders need the connection below.
+The package is read by the page itself and kept in your browser's storage (IndexedDB) on that device until you press *Forget it*. It is not uploaded: the online demo is static files with no server behind it, and each page carries a content security policy, so the browser itself refuses any request to another site (the 3D pages also load the pinned three.js from jsDelivr). Model choices and layout moves you make are kept with it. Entity files are recognised by name or, in packages exported in another language, by the XML element inside them. Production orders are not part of a package, so an opened factory shows its structure, routes and materials; orders need the connection below.
 
 ![Open your own factory: the package is read in the browser](docs/screenshots/open-your-factory.png)
 

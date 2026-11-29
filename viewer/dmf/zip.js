@@ -1,7 +1,7 @@
 // Minimal ZIP reader for Data management packages, using the browser's own DecompressionStream.
 // Reads the central directory, then inflates only the entries asked for. Nothing leaves the page.
 
-const LIMIT = 200 * 1024 * 1024;   // refuse to inflate more than 200 MB in total
+export const LIMIT = 200 * 1024 * 1024;   // refuse to inflate more than 200 MB in total
 
 /** Lists the entries of a ZIP archive held in an ArrayBuffer: name → { method, size, compressedSize, offset }. */
 export function listZip(buffer) {
@@ -24,16 +24,33 @@ export function listZip(buffer) {
   return entries;
 }
 
-/** Inflates one entry to bytes. Supports stored and deflated entries, as DMF writes them. */
-export async function readEntry(buffer, entry) {
+/**
+ * Inflates one entry to bytes. Supports stored and deflated entries, as DMF writes them.
+ * Never produces more than the size the ZIP directory states, so a crafted package cannot inflate without bound;
+ * `head` stops after that many bytes, enough to see which entity a file holds.
+ */
+export async function readEntry(buffer, entry, head = Infinity) {
   const v = new DataView(buffer);
+  if (entry.size > LIMIT) throw new Error('The package is too large to open in the browser (over 200 MB of XML).');
   if (v.getUint32(entry.offset, true) !== 0x04034b50) throw new Error('The ZIP entry is damaged.');
   const start = entry.offset + 30 + v.getUint16(entry.offset + 26, true) + v.getUint16(entry.offset + 28, true);
   const raw = new Uint8Array(buffer, start, entry.compressedSize);
-  if (entry.method === 0) return raw;
+  if (entry.method === 0) return raw.subarray(0, Math.min(raw.length, head));
   if (entry.method !== 8) throw new Error(`Unsupported ZIP compression method ${entry.method}.`);
-  const stream = new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
-  return new Uint8Array(await new Response(stream).arrayBuffer());
+  const want = Math.min(entry.size, head), out = new Uint8Array(want);
+  const reader = new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader();
+  let n = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    if (n + value.length > want) {
+      await reader.cancel().catch(() => {});
+      if (want === entry.size) throw new Error('A ZIP entry holds more than its directory states: the package is damaged.');
+      out.set(value.subarray(0, want - n), n); n = want; break;
+    }
+    out.set(value, n); n += value.length;
+  }
+  return n === want ? out : out.subarray(0, n);
 }
 
 /** Reads the named files (without the .xml extension) from a package; returns name → bytes, skipping absent ones. */
